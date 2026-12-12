@@ -5,7 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/routing/app_router.dart';
 import '../../../core/utils/trip_utils.dart';
 import '../../../models/trip.dart';
+import '../../../providers/stops_provider.dart';
 import '../../../providers/trips_provider.dart';
+import '../../stops/widgets/reorder_stops_sheet.dart';
+import '../../stops/widgets/stop_timeline.dart';
 import '../widgets/status_chip.dart';
 
 class TripDetailScreen extends ConsumerWidget {
@@ -60,7 +63,7 @@ class TripDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Detail extends StatelessWidget {
+class _Detail extends ConsumerWidget {
   const _Detail({required this.trip, required this.onEdit, required this.onDelete});
 
   final Trip trip;
@@ -68,10 +71,12 @@ class _Detail extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final days = trip.durationDays;
+    final stopsAsync = ref.watch(stopsProvider(trip.id));
+    final stops = stopsAsync.valueOrNull ?? const [];
 
     return Scaffold(
       appBar: AppBar(
@@ -86,7 +91,7 @@ class _Detail extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           Row(
             children: [
@@ -98,83 +103,81 @@ class _Detail extends StatelessWidget {
               StatusChip(trip.status),
             ],
           ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  _InfoRow(Icons.trip_origin, 'Starts from', trip.startLocationName),
-                  const Divider(height: 24),
-                  _InfoRow(Icons.flight_takeoff, 'Departs', formatDateTime(trip.startAt)),
-                  const SizedBox(height: 12),
-                  _InfoRow(Icons.flight_land, 'Ends', formatDateTime(trip.endAt)),
-                  const Divider(height: 24),
-                  _InfoRow(Icons.schedule, 'Duration', '$days ${days == 1 ? 'day' : 'days'}'),
-                ],
-              ),
-            ),
-          ),
           if (trip.description != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             Text(trip.description!, style: text.bodyLarge),
           ],
+          const SizedBox(height: 8),
+          Text(
+            '${formatDateRange(trip.startAt, trip.endAt)} · $days ${days == 1 ? 'day' : 'days'}'
+            '${stops.isEmpty ? '' : ' · ${stops.length} ${stops.length == 1 ? 'stop' : 'stops'}'}',
+            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
           const SizedBox(height: 24),
-          Text('Timeline',
-              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  Icon(Icons.pin_drop_outlined, size: 40, color: scheme.primary),
-                  const SizedBox(height: 12),
-                  Text('No stops yet', style: text.titleSmall),
-                  const SizedBox(height: 4),
-                  Text('Add the places you will visit along the way.',
-                      textAlign: TextAlign.center, style: text.bodyMedium),
-                  const SizedBox(height: 16),
-                  const FilledButton.tonal(onPressed: null, child: Text('Add stop')),
-                ],
+          Row(
+            children: [
+              Expanded(
+                child: Text('Timeline',
+                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
               ),
+              if (stops.length >= 2)
+                IconButton(
+                  tooltip: 'Reorder stops',
+                  icon: const Icon(Icons.swap_vert),
+                  onPressed: () => showReorderStopsSheet(context, trip.id),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          stopsAsync.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
             ),
+            error: (e, _) => Text('Could not load stops: $e'),
+            data: (stops) => stops.isEmpty
+                ? _EmptyStops(onAdd: () => context.push(Routes.newStop(trip.id)))
+                : StopTimeline(
+                    trip: trip,
+                    stops: stops,
+                    onStopTap: (s) => context.push(Routes.editStop(trip.id, s.id)),
+                  ),
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push(Routes.newStop(trip.id)),
+        icon: const Icon(Icons.add_location_alt_outlined),
+        label: const Text('Add stop'),
       ),
     );
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow(this.icon, this.label, this.value);
-  final IconData icon;
-  final String label;
-  final String value;
+class _EmptyStops extends StatelessWidget {
+  const _EmptyStops({required this.onAdd});
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: muted),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label,
-                  style: Theme.of(context)
-                      .textTheme
-                      .labelMedium
-                      ?.copyWith(color: muted)),
-              const SizedBox(height: 2),
-              Text(value, style: Theme.of(context).textTheme.bodyLarge),
-            ],
-          ),
+    final text = Theme.of(context).textTheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Icon(Icons.pin_drop_outlined,
+                size: 40, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 12),
+            Text('No stops yet', style: text.titleSmall),
+            const SizedBox(height: 4),
+            Text('Add the places you will visit along the way.',
+                textAlign: TextAlign.center, style: text.bodyMedium),
+            const SizedBox(height: 16),
+            FilledButton.tonal(onPressed: onAdd, child: const Text('Add your first stop')),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
