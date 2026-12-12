@@ -1,2 +1,17 @@
 # waypoint
-Waypoint is a personal travel management and memory journaling mobile application built using Flutter and Dart. The app helps users organize, track, and document their trips in one place by combining trip planning, itinerary management, expense tracking, travel memories, and analytics. 
+
+A new Flutter project.
+
+## Getting Started
+
+This project is a starting point for a Flutter application.
+
+A few resources to get you started if this is your first Flutter project:
+
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
