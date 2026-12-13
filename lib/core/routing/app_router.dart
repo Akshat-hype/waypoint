@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/itinerary/screens/itinerary_item_form_screen.dart';
 import '../../features/map/screens/trip_map_screen.dart';
+import '../../features/stops/screens/stop_detail_screen.dart';
 import '../../features/stops/screens/stop_form_screen.dart';
 import '../../features/trips/screens/trip_detail_screen.dart';
 import '../../features/trips/screens/trip_form_screen.dart';
@@ -14,8 +16,13 @@ class Routes {
   static String editTrip(String id) => '/trips/$id/edit';
   static String tripMap(String id) => '/trips/$id/map';
   static String newStop(String tripId) => '/trips/$tripId/stops/new';
+  static String stop(String tripId, String stopId) => '/trips/$tripId/stops/$stopId';
   static String editStop(String tripId, String stopId) =>
       '/trips/$tripId/stops/$stopId/edit';
+  static String newItem(String tripId, String stopId) =>
+      '/trips/$tripId/stops/$stopId/items/new';
+  static String editItem(String tripId, String stopId, String itemId) =>
+      '/trips/$tripId/stops/$stopId/items/$itemId/edit';
 }
 
 final appRouter = GoRouter(
@@ -45,18 +52,43 @@ final appRouter = GoRouter(
               builder: (context, state) =>
                   TripMapScreen(tripId: state.pathParameters['id']!),
             ),
-            // 'stops/new' must stay above 'stops/:stopId/edit'
+            // 'stops/new' must stay above 'stops/:stopId'
             GoRoute(
               path: 'stops/new',
               builder: (context, state) =>
                   StopFormScreen(tripId: state.pathParameters['id']!),
             ),
             GoRoute(
-              path: 'stops/:stopId/edit',
-              builder: (context, state) => StopFormScreen(
+              path: 'stops/:stopId',
+              builder: (context, state) => StopDetailScreen(
                 tripId: state.pathParameters['id']!,
-                stopId: state.pathParameters['stopId'],
+                stopId: state.pathParameters['stopId']!,
               ),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (context, state) => StopFormScreen(
+                    tripId: state.pathParameters['id']!,
+                    stopId: state.pathParameters['stopId'],
+                  ),
+                ),
+                // 'items/new' must stay above 'items/:itemId/edit'
+                GoRoute(
+                  path: 'items/new',
+                  builder: (context, state) => ItineraryItemFormScreen(
+                    tripId: state.pathParameters['id']!,
+                    stopId: state.pathParameters['stopId']!,
+                  ),
+                ),
+                GoRoute(
+                  path: 'items/:itemId/edit',
+                  builder: (context, state) => ItineraryItemFormScreen(
+                    tripId: state.pathParameters['id']!,
+                    stopId: state.pathParameters['stopId']!,
+                    itemId: state.pathParameters['itemId'],
+                  ),
+                ),
+              ],
             ),
           ],
         ),

@@ -150,7 +150,7 @@ class _Detail extends ConsumerWidget {
                 : StopTimeline(
                     trip: trip,
                     stops: stops,
-                    onStopTap: (s) => context.push(Routes.editStop(trip.id, s.id)),
+                    onStopTap: (s) => context.push(Routes.stop(trip.id, s.id)),
                   ),
           ),
         ],

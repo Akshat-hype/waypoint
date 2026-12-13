@@ -65,9 +65,9 @@ class TripMapScreen extends ConsumerWidget {
                   FilledButton.tonal(
                     onPressed: () {
                       Navigator.pop(ctx);
-                      context.push(Routes.editStop(trip.id, stop.id));
+                      context.push(Routes.stop(trip.id, stop.id));
                     },
-                    child: const Text('Edit stop'),
+                    child: const Text('Open stop'),
                   ),
                   if (stop.accommodationUrl != null) ...[
                     const SizedBox(width: 12),

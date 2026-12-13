@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/link_utils.dart';
 import '../../../core/utils/trip_utils.dart';
 import '../../../models/stop.dart';
 import '../../../models/trip.dart';
+import '../../../providers/itinerary_provider.dart';
 
 /// Vertical timeline: trip start -> (transport -> stop)* -> trip end.
 class StopTimeline extends StatelessWidget {
@@ -185,13 +187,14 @@ class _PlainNode extends StatelessWidget {
   }
 }
 
-class _StopCard extends StatelessWidget {
+class _StopCard extends ConsumerWidget {
   const _StopCard({required this.stop, required this.onTap});
   final Stop stop;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(itineraryProvider(stop.id)).valueOrNull?.length ?? 0;
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final muted = scheme.onSurfaceVariant;
@@ -220,6 +223,10 @@ class _StopCard extends StatelessWidget {
                   _IconLine(Icons.login, 'Arrive · ${formatDateTime(stop.arrivalAt!)}', muted),
                 if (stop.departureAt != null)
                   _IconLine(Icons.logout, 'Leave · ${formatDateTime(stop.departureAt!)}', muted),
+              ],
+              if (count > 0) ...[
+                const SizedBox(height: 4),
+                _IconLine(Icons.checklist, '$count ${count == 1 ? 'activity' : 'activities'}', muted),
               ],
               if (hasStay) ...[
                 const Divider(height: 24),

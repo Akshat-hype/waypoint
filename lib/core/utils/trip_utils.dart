@@ -29,3 +29,18 @@ String formatDateRange(DateTime a, DateTime b) {
   final f = DateFormat('d MMM y');
   return '${f.format(a)} – ${f.format(b)}';
 }
+
+/// "Sat, 19 Dec · 9:00 AM – 11:30 AM" (same day) or a full start → end range.
+/// Returns null when neither time is set.
+String? formatTimeRange(DateTime? start, DateTime? end) {
+  if (start == null && end == null) return null;
+  if (end == null) return formatDateTime(start!);
+  if (start == null) return 'Until ${formatDateTime(end)}';
+
+  final sameDay =
+      start.year == end.year && start.month == end.month && start.day == end.day;
+  if (sameDay) {
+    return '${DateFormat('EEE, d MMM · h:mm a').format(start)} – ${DateFormat('h:mm a').format(end)}';
+  }
+  return '${formatDateTime(start)} → ${formatDateTime(end)}';
+}
