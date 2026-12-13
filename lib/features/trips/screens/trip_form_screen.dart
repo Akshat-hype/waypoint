@@ -8,6 +8,7 @@ import '../../../core/routing/app_router.dart';
 import '../../../models/trip.dart';
 import '../../../providers/trips_provider.dart';
 import '../../../shared/widgets/date_time_field.dart';
+import '../../../shared/widgets/place_picker.dart';
 
 /// Create a trip (tripId == null) or edit an existing one.
 class TripFormScreen extends ConsumerStatefulWidget {
@@ -28,6 +29,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
   late DateTime _endAt;
   Trip? _existing;
   String? _dateError;
+  double? _lat;
+  double? _lng;
   bool _saving = false;
 
   bool get _isEdit => widget.tripId != null;
@@ -48,6 +51,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
       _title.text = t.title;
       _description.text = t.description ?? '';
       _startLocation.text = t.startLocationName;
+      _lat = t.startLat;
+      _lng = t.startLng;
       _startAt = t.startAt;
       _endAt = t.endAt;
     } else {
@@ -63,6 +68,16 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
     _description.dispose();
     _startLocation.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickPlace() async {
+    final p = await showPlacePicker(context, initialQuery: _startLocation.text.trim());
+    if (p == null) return;
+    setState(() {
+      _startLocation.text = p.name;
+      _lat = p.lat;
+      _lng = p.lng;
+    });
   }
 
   void _onStartChanged(DateTime v) {
@@ -99,13 +114,8 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
       title: _title.text.trim(),
       description: desc.isEmpty ? null : desc,
       startLocationName: locationName,
-      // keep map coordinates only if the start location text is unchanged
-      startLat: old != null && old.startLocationName == locationName
-          ? old.startLat
-          : null,
-      startLng: old != null && old.startLocationName == locationName
-          ? old.startLng
-          : null,
+      startLat: _lat,
+      startLng: _lng,
       startAt: _startAt,
       endAt: _endAt,
       createdAt: old?.createdAt ?? now,
@@ -153,6 +163,11 @@ class _TripFormScreenState extends ConsumerState<TripFormScreen> {
               validator: (v) => (v == null || v.trim().isEmpty)
                   ? 'Where does the trip start?'
                   : null,
+            ),
+            const SizedBox(height: 8),
+            LocationPickerRow(
+              located: _lat != null && _lng != null,
+              onPick: _pickPlace,
             ),
             const SizedBox(height: 16),
             DateTimeField(

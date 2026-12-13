@@ -4,9 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/routing/app_router.dart';
 import '../../../core/utils/trip_utils.dart';
+import '../../../models/stop.dart';
 import '../../../models/trip.dart';
+import '../../../providers/auto_pin_provider.dart';
 import '../../../providers/stops_provider.dart';
 import '../../../providers/trips_provider.dart';
+import '../../map/widgets/trip_map_view.dart';
 import '../../stops/widgets/reorder_stops_sheet.dart';
 import '../../stops/widgets/stop_timeline.dart';
 import '../widgets/status_chip.dart';
@@ -75,6 +78,7 @@ class _Detail extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final days = trip.durationDays;
+    ref.watch(autoPinProvider(trip.id)); // pins unpinned places in the background
     final stopsAsync = ref.watch(stopsProvider(trip.id));
     final stops = stopsAsync.valueOrNull ?? const [];
 
@@ -112,6 +116,12 @@ class _Detail extends ConsumerWidget {
             '${formatDateRange(trip.startAt, trip.endAt)} · $days ${days == 1 ? 'day' : 'days'}'
             '${stops.isEmpty ? '' : ' · ${stops.length} ${stops.length == 1 ? 'stop' : 'stops'}'}',
             style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          _MapPreview(
+            trip: trip,
+            stops: stops,
+            onOpen: () => context.push(Routes.tripMap(trip.id)),
           ),
           const SizedBox(height: 24),
           Row(
@@ -175,6 +185,60 @@ class _EmptyStops extends StatelessWidget {
                 textAlign: TextAlign.center, style: text.bodyMedium),
             const SizedBox(height: 16),
             FilledButton.tonal(onPressed: onAdd, child: const Text('Add your first stop')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MapPreview extends StatelessWidget {
+  const _MapPreview({required this.trip, required this.stops, required this.onOpen});
+
+  final Trip trip;
+  final List<Stop> stops;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        height: 220,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: TripMapView(trip: trip, stops: stops, interactive: false),
+            ),
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: onOpen),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: scheme.surface.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.open_in_full, size: 14, color: scheme.primary),
+                      const SizedBox(width: 6),
+                      Text('Open map',
+                          style: Theme.of(context).textTheme.labelMedium),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

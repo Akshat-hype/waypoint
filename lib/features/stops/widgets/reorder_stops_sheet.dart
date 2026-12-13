@@ -23,8 +23,7 @@ class _ReorderStopsSheet extends ConsumerWidget {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.7,
-        ),
+            maxHeight: MediaQuery.of(context).size.height * 0.7),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -33,12 +32,11 @@ class _ReorderStopsSheet extends ConsumerWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      'Reorder stops',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    child: Text('Reorder stops',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(context),
@@ -51,7 +49,8 @@ class _ReorderStopsSheet extends ConsumerWidget {
               child: ReorderableListView.builder(
                 shrinkWrap: true,
                 itemCount: stops.length,
-                onReorderItem: (oldIndex, newIndex) {
+                onReorder: (oldIndex, newIndex) {
+                  if (newIndex > oldIndex) newIndex -= 1;
                   final ids = stops.map((s) => s.id).toList();
                   ids.insert(newIndex, ids.removeAt(oldIndex));
                   ref.read(stopsProvider(tripId).notifier).reorder(ids);

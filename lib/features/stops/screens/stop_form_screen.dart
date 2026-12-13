@@ -9,6 +9,7 @@ import '../../../providers/repository_providers.dart';
 import '../../../providers/stops_provider.dart';
 import '../../../providers/trips_provider.dart';
 import '../../../shared/widgets/date_time_field.dart';
+import '../../../shared/widgets/place_picker.dart';
 
 /// Add a stop (stopId == null) or edit an existing one.
 class StopFormScreen extends ConsumerStatefulWidget {
@@ -35,6 +36,8 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
   Stop? _existing;
   String _fromName = '';
   String? _dateError;
+  double? _lat;
+  double? _lng;
   bool _saving = false;
 
   bool get _isEdit => widget.stopId != null;
@@ -61,6 +64,8 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     if (s != null) {
       _name.text = s.name;
       _address.text = s.address ?? '';
+      _lat = s.lat;
+      _lng = s.lng;
       _arrival = s.arrivalAt;
       _departure = s.departureAt;
       _mode = s.transportMode;
@@ -80,6 +85,17 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _pickPlace() async {
+    final p = await showPlacePicker(context, initialQuery: _name.text.trim());
+    if (p == null) return;
+    setState(() {
+      _name.text = p.name;
+      _address.text = p.displayName;
+      _lat = p.lat;
+      _lng = p.lng;
+    });
   }
 
   String? _text(TextEditingController c) {
@@ -108,17 +124,14 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     final position = old?.position ??
         await ref.read(stopRepositoryProvider).nextPosition(widget.tripId);
 
-    // keep map coordinates only if the place text is unchanged
-    final sameWhere = old != null && old.name == name && old.address == address;
-
     final stop = Stop(
       id: old?.id ?? const Uuid().v4(),
       tripId: widget.tripId,
       position: position,
       name: name,
       address: address,
-      lat: sameWhere ? old.lat : null,
-      lng: sameWhere ? old.lng : null,
+      lat: _lat,
+      lng: _lng,
       arrivalAt: _arrival,
       departureAt: _departure,
       transportMode: _mode,
@@ -191,6 +204,11 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
               ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Name this stop' : null,
+            ),
+            const SizedBox(height: 8),
+            LocationPickerRow(
+              located: _lat != null && _lng != null,
+              onPick: _pickPlace,
             ),
             const SizedBox(height: 16),
             TextFormField(
