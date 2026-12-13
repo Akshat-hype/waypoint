@@ -7,9 +7,12 @@ import '../../../core/utils/link_utils.dart';
 import '../../../core/utils/trip_utils.dart';
 import '../../../models/itinerary_item.dart';
 import '../../../models/stop.dart';
+import '../../../providers/attachments_provider.dart';
 import '../../../providers/itinerary_provider.dart';
 import '../../../providers/stops_provider.dart';
 import '../../../shared/widgets/info_row.dart';
+import '../../media/widgets/notes_section.dart';
+import '../../media/widgets/photos_section.dart';
 
 class StopDetailScreen extends ConsumerWidget {
   const StopDetailScreen({super.key, required this.tripId, required this.stopId});
@@ -81,6 +84,7 @@ class _Detail extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
     final itemsAsync = ref.watch(itineraryProvider(stop.id));
+    final AttachTarget target = (tripId: tripId, stopId: stop.id, itemId: null);
 
     final transport = [
       if (stop.transportMode != null) stop.transportMode!.label,
@@ -201,14 +205,18 @@ class _Detail extends ConsumerWidget {
                       for (final item in items) ...[
                         _ItemCard(
                           item: item,
-                          onTap: () => context
-                              .push(Routes.editItem(tripId, stop.id, item.id)),
+                          onTap: () =>
+                              context.push(Routes.item(tripId, stop.id, item.id)),
                         ),
                         const SizedBox(height: 8),
                       ],
                     ],
                   ),
           ),
+          const SizedBox(height: 24),
+          PhotosSection(target: target),
+          const SizedBox(height: 24),
+          NotesSection(target: target),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

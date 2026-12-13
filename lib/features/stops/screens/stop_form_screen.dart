@@ -147,25 +147,6 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     if (mounted) context.pop();
   }
 
-  Future<void> _delete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete this stop?'),
-        content: const Text('Its itinerary, notes and photos will be removed too.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-
-    final notifier = ref.read(stopsProvider(widget.tripId).notifier);
-    context.pop();
-    await notifier.delete(widget.stopId!);
-  }
-
   Widget _section(String title) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 12),
         child: Text(title,
@@ -180,13 +161,6 @@ class _StopFormScreenState extends ConsumerState<StopFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit stop' : 'Add stop'),
-        actions: [
-          if (_isEdit)
-            IconButton(
-                tooltip: 'Delete',
-                onPressed: _delete,
-                icon: const Icon(Icons.delete_outline)),
-        ],
       ),
       body: Form(
         key: _formKey,

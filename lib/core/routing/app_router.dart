@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../features/itinerary/screens/itinerary_item_detail_screen.dart';
 import '../../features/itinerary/screens/itinerary_item_form_screen.dart';
 import '../../features/map/screens/trip_map_screen.dart';
 import '../../features/stops/screens/stop_detail_screen.dart';
@@ -21,6 +22,8 @@ class Routes {
       '/trips/$tripId/stops/$stopId/edit';
   static String newItem(String tripId, String stopId) =>
       '/trips/$tripId/stops/$stopId/items/new';
+  static String item(String tripId, String stopId, String itemId) =>
+      '/trips/$tripId/stops/$stopId/items/$itemId';
   static String editItem(String tripId, String stopId, String itemId) =>
       '/trips/$tripId/stops/$stopId/items/$itemId/edit';
 }
@@ -81,12 +84,22 @@ final appRouter = GoRouter(
                   ),
                 ),
                 GoRoute(
-                  path: 'items/:itemId/edit',
-                  builder: (context, state) => ItineraryItemFormScreen(
+                  path: 'items/:itemId',
+                  builder: (context, state) => ItineraryItemDetailScreen(
                     tripId: state.pathParameters['id']!,
                     stopId: state.pathParameters['stopId']!,
-                    itemId: state.pathParameters['itemId'],
+                    itemId: state.pathParameters['itemId']!,
                   ),
+                  routes: [
+                    GoRoute(
+                      path: 'edit',
+                      builder: (context, state) => ItineraryItemFormScreen(
+                        tripId: state.pathParameters['id']!,
+                        stopId: state.pathParameters['stopId']!,
+                        itemId: state.pathParameters['itemId'],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
